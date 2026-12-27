@@ -1,0 +1,7 @@
+/data/
+__pycache__/
+*.png
+*.mp4
+*.m4a
+receipt.json
+summary.json

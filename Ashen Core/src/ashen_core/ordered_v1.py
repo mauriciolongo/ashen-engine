@@ -1,4 +1,5 @@
 """Optional ordered passes for trusted packs. ABI 1, single-sample RGB8 display."""
+# Modified: opt-in bounded GPU sample delivery, preserving the CPU default.
 from contextlib import ExitStack
 from dataclasses import dataclass
 from math import isfinite
@@ -54,8 +55,10 @@ def _reset(renderer):
     c.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
 
 
-def render(renderer: Renderer, pack: Pack, jobs):
-    """Run a single binding for (frame, new PNG) pairs. Return timings and trace."""
+def render(renderer: Renderer, pack: Pack, jobs, *, gpu_delivery=False):
+    """GPU opt-in requires independent draws, unit 0 rebinding and no PNG dependencies."""
+    if type(gpu_delivery) is not bool:
+        raise ValueError('Expected a boolean gpu_delivery')
     if pack.version != VERSION:
         raise ValueError("Expected ordered pass version 1")
     init, draw = tuple(pack.prepare), tuple(pack.stages)
@@ -73,6 +76,8 @@ def render(renderer: Renderer, pack: Pack, jobs):
         samples = tuple(pack.samples(k))
         if not samples or not all(isinstance(s, Sample) for s in samples):
             raise ValueError("Expected a non-empty Sample sequence")
+        if gpu_delivery and len(samples) > 8:
+            raise ValueError('GPU delivery supports 1 to 8 samples; use the CPU path')
         plan.append((k, path, samples))
     if not plan:
         raise ValueError("No frames requested")
@@ -90,9 +95,24 @@ def render(renderer: Renderer, pack: Pack, jobs):
                 start = perf_counter()
                 stage()
                 trace['setup'][stage.__name__] = perf_counter()-start
+            if gpu_delivery:
+                from .delivery import Resolve, Downloads
+                avg = Resolve(renderer.ctx, display, keep, rounding='up')
+                fifo = Downloads(renderer.ctx, display, keep)
+
+            def publish(result):
+                (dest, frame), pixels = result
+                saving = perf_counter()
+                if dest.exists() or dest.is_symlink():
+                    raise FileExistsError(dest)
+                save_png(dest, pixels)
+                frame['save_s'] = perf_counter() - saving
+                trace['frames'].append(frame)
+
             for k, path, samples in plan:
                 start = perf_counter()
-                acc = np.zeros((renderer.height, renderer.width, 3), dtype=np.float32)
+                if not gpu_delivery:
+                    acc = np.zeros((renderer.height, renderer.width, 3), dtype=np.float32)
                 steps = []
                 for s in samples:
                     display.use()
@@ -102,14 +122,24 @@ def render(renderer: Renderer, pack: Pack, jobs):
                         stage(s)
                         step['stages'].append(stage.__name__)
                     display.use()
-                    raw = display.read(components=3, alignment=1)
-                    acc += np.frombuffer(raw, dtype='u1').reshape(acc.shape)[::-1]
+                    if gpu_delivery:
+                        avg.add()
+                    else:
+                        raw = display.read(components=3, alignment=1)
+                        acc += np.frombuffer(raw, dtype='u1').reshape(acc.shape)[::-1]
                     steps.append(step)
-                rgb = (acc/len(samples)+.5).astype('uint8')
-                drawn = perf_counter()
-                save_png(path, rgb)
-                trace['frames'].append(dict(frame=k, png=path.name, samples=steps,
-                                            draw_s=drawn-start, save_s=perf_counter()-drawn))
+                frame = dict(frame=k, png=path.name, samples=steps)
+                if gpu_delivery:
+                    avg.finish()
+                    result = fifo.submit((path, frame))
+                else:
+                    result = ((path, frame), (acc/len(samples)+.5).astype('uint8'))
+                frame['draw_s'] = perf_counter() - start
+                if result is not None:
+                    publish(result)
+            if gpu_delivery:
+                while fifo.busy:
+                    publish(fifo.collect())
         finally:
             _reset(renderer)
     return trace

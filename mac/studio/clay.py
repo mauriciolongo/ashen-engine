@@ -23,13 +23,15 @@ import numpy as np
 
 from ashen_core import Material
 from .cloth import LIBRARY, _linux_library
-from .once import LIES
+if sys.platform != "win32":
+    from .once import LIES
 from .machine import fits, memory
 from .schema import Problem
 from .sculpt import DETAIL_EYE, INK, LEATHER, Figure, eye_frame, eye_surface, rotate
 from .shared import drop, trim
 from .threads import Library
-from .wire import seen
+if sys.platform != "win32":
+    from .wire import seen
 
 SHAPES = ("ball", "limb", "block", "loft", "plate", "wrap", "plane", "web", "turned", "rail")
 VERBS = {"add": 0, "cut": 1, "keep": 2, "swell": 3, "crease": 3, "rough": 4, "paint": 5, "hollow": 6}
@@ -62,6 +64,9 @@ STROKE = np.dtype([("mode", "i4"), ("shape", "i4"), ("group", "i4"), ("other", "
 @cache
 def _native():
     if sys.platform == "linux": return Library(_linux_library("sculpting"))
+    if sys.platform == "win32":
+        from sculpt_native import library
+        return library()
     if not LIBRARY.exists():
         raise RuntimeError("Sculpting needs the Mac renderer. Run ./run.sh setup on an Apple Silicon Mac")
     return ct.CDLL(str(LIBRARY))
@@ -221,7 +226,11 @@ def opened_groups(strokes, separate):
 
 
 CUT = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()
-KEPT = LIES.with_name(f"ashen-clay-{os.getuid()}")                         # sculpted parts that have not changed are read back from here
+if sys.platform == "win32":  # Windows port: no shared cache, uid or POSIX descriptor mappings
+    _private = tempfile.TemporaryDirectory(prefix="ashen-clay-")
+    KEPT = Path(_private.name)
+else:
+    KEPT = LIES.with_name(f"ashen-clay-{os.getuid()}")
 
 
 def held(name):
@@ -247,6 +256,10 @@ def keep(folder, arrays):
 
 def read(file):
     """A kept array. It stays in its file until something looks at it, and then all who use it share it."""
+    if sys.platform == "win32":
+        a = np.require(np.load(file, allow_pickle=False), requirements=['OWNDATA'])
+        a.setflags(write=False)
+        return a
     with open(file, "rb") as f:
         shape, turned, kind = getattr(np.lib.format, "read_array_header_%d_%d" % np.lib.format.read_magic(f))(f)
         return np.frombuffer(seen(f.fileno()), kind, math.prod(shape), f.tell()).reshape(shape, order="F" if turned else "C")

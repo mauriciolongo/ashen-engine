@@ -1,4 +1,4 @@
-"""Headless OpenGL contexts for Linux.
+"""Headless OpenGL contexts for Linux. Modified for Windows (ModernGL's default WGL backend).
 
 ModernGL picks X11 by default on Linux. Ashen renders offscreen, so this module
 makes EGL the default backend for every standalone context, including the ones
@@ -12,11 +12,13 @@ On Google Colab and many GPU containers the NVIDIA EGL library is mounted but no
 registered with libglvnd, so EGL quietly falls back to llvmpipe. nvidia_egl_hint()
 spots that case and says how to register it (found by halthinks/ashen-engineX).
 """
+import ctypes
 from ctypes.util import find_library
 import functools
 import os
 from pathlib import Path
 import shutil
+import sys
 
 import moderngl
 
@@ -25,6 +27,8 @@ _original = moderngl.create_standalone_context
 
 
 def settings():
+    if sys.platform == "win32":
+        return {"backend": "wgl"}
     backend = os.environ.get("ASHEN_GL_BACKEND", "egl").strip().lower() or "egl"
     if backend not in ("egl", "x11"):
         raise SystemExit("Set ASHEN_GL_BACKEND to egl or x11.")
@@ -43,7 +47,7 @@ def create_standalone_context(*args, **kwargs):
         kwargs.setdefault(key, value)
     egl = kwargs["backend"] == "egl"
     if not egl:
-        del kwargs["backend"]  # glcontext only knows the name egl and uses X11 without one.
+        del kwargs["backend"]  # glcontext selects X11 or WGL when no backend is named.
     elif "libgl" not in kwargs:
         kwargs["libgl"] = find_library("GL") or find_library("OpenGL")
     try:
@@ -58,8 +62,17 @@ def create_standalone_context(*args, **kwargs):
 
 
 def install():
-    """Route every standalone context through EGL. Safe to call more than once."""
+    """Apply the platform defaults to standalone contexts. Safe to call more than once."""
     moderngl.create_standalone_context = create_standalone_context
+
+
+def gl_function(ctx, name, *argtypes):
+    """Bind a void GL call through the current context. WGL addresses can differ between contexts."""
+    address = ctx.mglo._context.load_opengl_function(name)
+    if not address:
+        raise AttributeError(name)
+    prototype = ctypes.WINFUNCTYPE if sys.platform == "win32" else ctypes.CFUNCTYPE
+    return prototype(None, *argtypes)(address)
 
 
 VENDOR_FILE = "/usr/share/glvnd/egl_vendor.d/10_nvidia.json"

@@ -1,4 +1,4 @@
-"""Letters for titles on Linux: any font this computer has, by the names mac/studio/letters.py takes.
+"""Letters for titles on Linux and Windows, by the names mac/studio/letters.py takes.
 
 CoreText finds and places letters on the Mac. Here Pillow does, with the fonts in the usual folders and
 the one it carries. Solid letters use the same font choices and extrude their outlines.
@@ -22,9 +22,16 @@ from .schema import Unwritten
 
 FONT = "Helvetica Neue Bold"
 FINE = 4                                             # dots across one pixel
-FOLDERS = ("/usr/share/fonts", "/usr/local/share/fonts", "~/.local/share/fonts", "~/.fonts")
 ALIKE = ("Helvetica Bold", "Nimbus Sans Bold", "Liberation Sans Bold", "Arimo Bold", "Inter Bold", "Noto Sans Bold", "Open Sans Bold",
          "Roboto Bold", "Ubuntu Sans Bold", "Ubuntu Bold", "Cantarell Bold", "DejaVu Sans Bold", "FreeSans Bold")
+if sys.platform == "win32":
+    FOLDERS = tuple(str(Path(base) / sub) for base, sub in (
+        (os.environ.get("SystemRoot") or os.environ.get("WINDIR"), "Fonts"),
+        (os.environ.get("LOCALAPPDATA"), "Microsoft/Windows/Fonts"),
+    ) if base)
+    ALIKE = ("Arial Bold", "Segoe UI Bold", *ALIKE)
+else:
+    FOLDERS = ("/usr/share/fonts", "/usr/local/share/fonts", "~/.local/share/fonts", "~/.fonts")
 PLAINEST = ("regular", "book", "roman", "normal", "medium", "")
 
 
@@ -98,9 +105,12 @@ def face(name):
         raise ValueError(f"No font called {name} on this computer. Close to it: "+", ".join(near[:12]))
     # A shot from another computer still draws, in the standard font and as heavy as it asked.
     heavy = any(w in want for w in ("bold", "heavy", "black"))
-    alike = next((n if heavy else n.removesuffix(" Bold") for n in ALIKE if plain(n) in named), None)
+    choices = ALIKE if heavy else (n.removesuffix(" Bold") for n in ALIKE)
+    alike = next((n for n in choices if plain(n) in named), None)
     if want != plain(FONT):
-        print(f"{name} is not on this computer, so its words are drawn in {alike or 'the font Pillow carries'}. A font file in ~/.local/share/fonts is found by name.", file=sys.stderr)
+        hint = ("Install a font in Windows to use it by name." if sys.platform == "win32"
+                else "A font file in ~/.local/share/fonts is found by name.")
+        print(f"{name} is not on this computer, so its words are drawn in {alike or 'the font Pillow carries'}. {hint}", file=sys.stderr)
     return named[plain(alike)] if alike else None
 
 
@@ -137,7 +147,9 @@ def instead(which, letter):
     for other in dict.fromkeys((*(named[plain(n)] for n in ALIKE if plain(n) in named), *named.values())):
         if draws(other, letter):
             return other
-    raise Unwritten(f"No font on this computer draws {letter}. Put one that does in ~/.local/share/fonts, or show it with a picture")
+    hint = ("Install a font that does in Windows" if sys.platform == "win32"
+            else "Put one that does in ~/.local/share/fonts")
+    raise Unwritten(f"No font on this computer draws {letter}. {hint}, or show it with a picture")
 
 
 _RTL = {"R", "AL", "RLE", "RLO", "RLI"}

@@ -23,7 +23,13 @@ from .cut import cloth, rolled, at_neck, neck_skin, LEFT, RIGHT, DOWN, UP, LOOSE
 
 METAL = Path(__file__).parents[2]/"metal"
 SOURCE = (METAL/"Fall.h").read_bytes()
-KEY = sha256(SOURCE+(METAL/"Fall.mm").read_bytes()).hexdigest()[:16]
+if sys.platform == 'win32':
+    # Windows uses the serial CPU loop, not Fall.mm.
+    root = METAL.parents[1]
+    KEY = sha256(SOURCE + (root/'windows/native/Fall.cpp').read_bytes() +
+                 (root/'linux/native/simd/simd.h').read_bytes() + (root/'windows/cloth_native.py').read_bytes()).hexdigest()[:16]
+else:
+    KEY = sha256(SOURCE+(METAL/"Fall.mm").read_bytes()).hexdigest()[:16]
 RATE = 4800                                  # steps in a second of the closest weave. A looser one needs as many times fewer
 KEYS,LONG,OVER = 30,120,12                   # keys in a second, in one stretch of a long move, and while one stretch comes over to the next
 

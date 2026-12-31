@@ -9,7 +9,6 @@ only what somebody asked for before: exactly these bytes at exactly this place. 
 SHA-256 of the bytes and the real path. What a shot imports from its own folder or below is a part of it and has its own line."""
 import ast
 from contextlib import contextmanager
-import fcntl
 from functools import lru_cache
 from hashlib import sha256
 from importlib.machinery import EXTENSION_SUFFIXES, ExtensionFileLoader, FileFinder, SourceFileLoader
@@ -120,6 +119,10 @@ def opened(file):
     """What a file holds and where it really lies, both from opening it once."""
     with open(file, "rb") as f:
         text = f.read()
+        # Windows port: no viewer permissions on this backend. Never fall back to a path-only check.
+        if sys.platform == "win32":
+            raise NotImplementedError("The live viewer is not supported on Windows")
+        import fcntl
         if hasattr(fcntl, "F_GETPATH"): return text, os.fsdecode(fcntl.fcntl(f.fileno(), fcntl.F_GETPATH, bytes(1024)).partition(b"\0")[0])
         return text, os.readlink(f"/proc/self/fd/{f.fileno()}")
 

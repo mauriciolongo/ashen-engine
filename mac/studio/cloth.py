@@ -63,6 +63,10 @@ def _linux_library(name="cloth"):
 
 @cache
 def library():
+    # Windows adaptation: only load the explicitly selected CPU build.
+    if sys.platform == 'win32':
+        import cloth_native
+        return cloth_native.library()
     path = _linux_library() if sys.platform == "linux" else LIBRARY
     if not path.exists():
         raise RuntimeError("Cloth needs the Mac renderer. Run ./run.sh setup on an Apple Silicon Mac")
@@ -72,9 +76,11 @@ def library():
 @cache
 def _native(touch):
     """On Linux only contact searches take extra cores."""
-    from .threads import Library
     lib = library()
-    call = (Library(lib._name) if touch and sys.platform == "linux" else lib).ashen_cloth
+    if touch and sys.platform == 'linux':
+        from .threads import Library
+        lib = Library(lib._name)
+    call = lib.ashen_cloth
     call.argtypes, call.restype = [ct.POINTER(_Step)], None
     return call
 

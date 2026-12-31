@@ -29,6 +29,7 @@ from dataclasses import replace
 from functools import cache
 from numbers import Real
 import os
+import sys
 
 import moderngl
 import numpy as np
@@ -142,10 +143,13 @@ class Unlike(ValueError):
 
 @cache
 def _integers():
-    try:
-        library = ct.CDLL("libOpenGL.so.0")
-    except OSError:
-        library = ct.CDLL("libGL.so.1")
+    if sys.platform == "win32":  # Modified for WGL: glGetIntegerv is a core opengl32 export.
+        library = ct.WinDLL("opengl32")
+    else:
+        try:
+            library = ct.CDLL("libOpenGL.so.0")
+        except OSError:
+            library = ct.CDLL("libGL.so.1")
     library.glGetIntegerv.restype, library.glGetIntegerv.argtypes = None, (ct.c_uint, ct.POINTER(ct.c_int))
     return library.glGetIntegerv
 

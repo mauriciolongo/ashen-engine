@@ -18,6 +18,7 @@ for "gi", one diffuse bounce. Glass goes over the result just as in film.
 from collections import deque
 from contextlib import ExitStack
 from copy import copy
+import ctypes
 from functools import cache, lru_cache, partial
 from hashlib import sha256
 import importlib.util
@@ -26,6 +27,7 @@ from math import gcd
 import os
 from pathlib import Path
 import re
+import sys
 from threading import RLock
 from time import monotonic
 from types import SimpleNamespace
@@ -35,7 +37,7 @@ from weakref import WeakKeyDictionary
 import numpy as np
 from PIL import Image
 
-from gl import create_standalone_context, describe
+from gl import create_standalone_context, describe, gl_function
 from studio.lifelooks import looks
 from studio.flatten import BATCH, LIMIT, finishes, flatten, once_for, visible_ranges
 from studio.matter import mirrors
@@ -564,7 +566,6 @@ def _axes(way):
 def _texture_parameter(sampler):
     # ModernGL exposes repeat and clamp only. Set MIRRORED_REPEAT on the
     # texture or sampler so anisotropic filtering spans tile edges correctly.
-    import ctypes
     try:
         library = ctypes.CDLL("libOpenGL.so.0")
     except OSError:
@@ -577,12 +578,19 @@ def _texture_parameter(sampler):
 
 def _mirror(texture, wraps):
     sampler = isinstance(texture, gl.Sampler)
-    parameter = _texture_parameter(sampler)
+    if sys.platform == "win32":
+        # Modified for WGL: opengl32 does not export sampler calls. Use this context's driver.
+        name = "glSamplerParameteri" if sampler else "glTexParameteri"
+        parameter = gl_function(texture.ctx, name, ctypes.c_uint, ctypes.c_uint, ctypes.c_int)
+    else:
+        parameter = _texture_parameter(sampler)
     if sampler:
         target = texture._glo  # ModernGL exposes the sampler name only here.
     else:
         texture.use()
         target = 0x0DE1  # GL_TEXTURE_2D
+        if sys.platform == "win32" and isinstance(texture, gl.TextureArray):
+            target = 0x8C1A  # GL_TEXTURE_2D_ARRAY (layered data maps)
     for axis, mode in zip((0x2802, 0x2803), wraps):  # GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T
         if mode == GL_MIRRORED_REPEAT:
             parameter(target, axis, GL_MIRRORED_REPEAT)
@@ -671,13 +679,10 @@ def _flip_rows(pixels):
 
 def _framebuffer_samples(ctx, target):
     """Read the driver's sample count. ModernGL reports the allocation request."""
-    import ctypes
-    # Use the active glcontext loader for both EGL and X11, including
-    # headless installations without a separate libGL.
-    address = ctx.mglo._context.load_opengl_function("glGetIntegerv")
-    if not address:
-        raise RuntimeError("OpenGL cannot query the framebuffer sample count")
-    get = ctypes.CFUNCTYPE(None, ctypes.c_uint, ctypes.POINTER(ctypes.c_int))(address)
+    try:
+        get = gl_function(ctx, "glGetIntegerv", ctypes.c_uint, ctypes.POINTER(ctypes.c_int))
+    except AttributeError:
+        raise RuntimeError("OpenGL cannot query the framebuffer sample count") from None
     count = ctypes.c_int()
     target.use()
     get(0x80A9, ctypes.byref(count))  # GL_SAMPLES

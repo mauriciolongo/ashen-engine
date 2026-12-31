@@ -1,3 +1,25 @@
+# Studio City 2.2 · Windows developer preview
+
+Render Studio City shots on Windows x64 using OpenGL directly, without WSL. This independent branch starts at [embw_l0x’s 2.2 release](https://github.com/embwl0x/ashen-engine/releases/tag/studio-city-2.2). It leaves Nick’s original Core and Bridge kits untouched.
+
+[**Run on Windows**](windows/README.md) · [**Watch the three demos**](windows/demos/README.md) · [**Review the source changes**](https://github.com/mauriciolongo/ashen-engine/commit/cc2c69cf2bcefc9089c7945fb32e4bc054940252)
+
+[![Windows renders: observatory flight, glass bottle and wet intersection](windows/demos/frames.jpg)](windows/demos/README.md)
+
+**What works:** stills and silent H.264 shots, nested object groups, Windows fonts and optional native sculpting and cloth. On one RTX 4060 laptop, [96 selected checks passed](windows/checks.txt) and one Linux-only check skipped. The renderer runs serially. The city example omits people and traffic. This is not a port of the Mac viewer, sound tools or picture-to-figure pipeline.
+
+**For Studio City maintainers:** the first commit contains the port, tests and Windows guide. The second only adds the demonstration media and presentation. To take the source without the films, start with a clean development branch based on Studio City 2.2 (`66d818d`):
+
+```sh
+git fetch https://github.com/mauriciolongo/ashen-engine.git studio-city-windows
+git show --stat cc2c69cf2bcefc9089c7945fb32e4bc054940252
+git cherry-pick cc2c69cf2bcefc9089c7945fb32e4bc054940252
+```
+
+The original Studio City instructions follow. For this Windows preview, use the [Windows guide](windows/README.md) instead.
+
+---
+
 # Ashen · Studio City
 
 Ashen is an agent-first film engine. Describe a film in one sentence. Your agent builds the scene, moves the camera, adds sound and gives you the movie and the files to change it. Ashen runs on your computer.

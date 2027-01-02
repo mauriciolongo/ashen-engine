@@ -1,0 +1,181 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.11",
+  "versions": {
+    "numpy": "2.5.4",
+    "moderngl": "5.13.0",
+    "glcontext": "3.1.0",
+    "Pillow": "13.0.0"
+  },
+  "frames": 17,
+  "crop_xywh": [
+    40,
+    40,
+    80,
+    80
+  ],
+  "shift_metres_per_frame": 0.00017,
+  "runs": [
+    [
+      "reference",
+      64,
+      0
+    ],
+    [
+      "half",
+      32,
+      0
+    ],
+    [
+      "off",
+      4,
+      0
+    ],
+    [
+      "light",
+      4,
+      0.35
+    ],
+    [
+      "proposed",
+      4,
+      0.65
+    ],
+    [
+      "full",
+      4,
+      1
+    ]
+  ],
+  "metrics": {
+    "reference": {
+      "half": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.002300224588099294,
+        "mean_absolute_error": 0.0005658280131790568,
+        "mean_bias": -5.41858868125607e-06,
+        "over_5pct": 0.0,
+        "worst_to_frame": 1,
+        "worst_change_rmse": 0.00271443524144957,
+        "interior_edge_gain": 0.9915240152900117
+      },
+      "off": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.027171705697985826,
+        "mean_absolute_error": 0.012039202954072285,
+        "mean_bias": -0.0009611326801207136,
+        "over_5pct": 0.08671875000000002,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.032592004594476275,
+        "interior_edge_gain": 1.0550136006343418
+      },
+      "light": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.023085320741503546,
+        "mean_absolute_error": 0.010331422394579825,
+        "mean_bias": -0.000646974682698355,
+        "over_5pct": 0.060449218750000006,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.02784955003537793,
+        "interior_edge_gain": 0.7922435254993008
+      },
+      "proposed": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.020137905397395413,
+        "mean_absolute_error": 0.009210795779329012,
+        "mean_bias": -0.0004293901128146578,
+        "over_5pct": 0.03083984375,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.024401130146338285,
+        "interior_edge_gain": 0.5684320911178149
+      },
+      "full": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.01771801482031144,
+        "mean_absolute_error": 0.008473363105098114,
+        "mean_bias": -0.0002497476783088025,
+        "over_5pct": 0.016953125,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.021520741671502783,
+        "interior_edge_gain": 0.30893109254418877
+      }
+    },
+    "half": {
+      "reference": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.002300224588099294,
+        "mean_absolute_error": 0.0005658280131790568,
+        "mean_bias": 5.41858868125607e-06,
+        "over_5pct": 0.0,
+        "worst_to_frame": 1,
+        "worst_change_rmse": 0.00271443524144957,
+        "interior_edge_gain": 0.9806124628791091
+      },
+      "off": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.027277072171053313,
+        "mean_absolute_error": 0.012074225539451136,
+        "mean_bias": -0.0009557140914394574,
+        "over_5pct": 0.08666015625000002,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.03266590624518401,
+        "interior_edge_gain": 1.0192347921949556
+      },
+      "light": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.02318945004185749,
+        "mean_absolute_error": 0.010375984579543857,
+        "mean_bias": -0.0006415560940170988,
+        "over_5pct": 0.06155273437500001,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.027941361345902485,
+        "interior_edge_gain": 0.7652233009063972
+      },
+      "proposed": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.02023719118705061,
+        "mean_absolute_error": 0.009242982916972217,
+        "mean_bias": -0.00042397152413340176,
+        "over_5pct": 0.03361328125000001,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.02450968810000565,
+        "interior_edge_gain": 0.5487732258068087
+      },
+      "full": {
+        "frames": 17,
+        "width": 80,
+        "height": 80,
+        "change_rmse": 0.01780677353198355,
+        "mean_absolute_error": 0.00850607888553949,
+        "mean_bias": -0.0002443290896275464,
+        "over_5pct": 0.01654296875,
+        "worst_to_frame": 15,
+        "worst_change_rmse": 0.021652816360538216,
+        "interior_edge_gain": 0.29793838623878904
+      }
+    }
+  },
+  "device": {
+    "GL_VENDOR": "NVIDIA Corporation",
+    "GL_RENDERER": "NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2",
+    "GL_VERSION": "4.1.0 NVIDIA 621.14"
+  }
+}
